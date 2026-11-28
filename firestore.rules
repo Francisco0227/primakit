@@ -8,9 +8,29 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    // The role lives in /users/{uid}, which only the admin can write, so the app cannot choose its own role (R2).
+    function profile() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    // An account with no profile (e.g. self-registered) or a deactivated one gets nothing.
+    function activeUser() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && profile().active == true;
+    }
+
+    function hasRole(roles) {
+      return activeUser() && profile().role in roles;
+    }
+
+    function isAdmin() {
+      return hasRole(['administrador']);
+    }
+
     // Records belong to whoever creates them; the author cannot be spoofed.
     function isOwnNewRecord() {
-      return signedIn() && request.resource.data.userId == request.auth.uid;
+      return activeUser() && request.resource.data.userId == request.auth.uid;
     }
 
     function validNote(data) {
@@ -29,25 +49,55 @@ service cloud.firestore {
         && validNote(data);
     }
 
-    // Catalog and kits: any signed-in user reads. Writes come from trusted scripts; admin edits arrive in phase 5.
+    function validProfile(data) {
+      return data.keys().hasOnly(['email', 'name', 'role', 'active'])
+        && data.role in ['voluntario', 'paramedico', 'administrador']
+        && data.active is bool;
+    }
+
+    function validKit(data) {
+      return data.keys().hasOnly(['name', 'location', 'maxCount', 'active'])
+        && data.name is string && data.name.size() > 0
+        && data.maxCount is int && data.maxCount >= 1 && data.maxCount <= 1000
+        && data.active is bool;
+    }
+
+    function validKitItem(data) {
+      return data.keys().hasOnly(['kitId', 'itemId', 'itemName', 'expectedQty', 'minQty'])
+        && data.expectedQty is int && data.minQty is int
+        && data.minQty >= 0 && data.minQty <= data.expectedQty;
+    }
+
+    // Users: each person reads their own profile; only the admin creates or edits them. Nobody deletes: set active = false.
+    match /users/{uid} {
+      allow read: if activeUser() && (request.auth.uid == uid || isAdmin());
+      allow create, update: if isAdmin() && validProfile(request.resource.data);
+    }
+
+    // Catalog and kits: active users read; only the admin edits. Nothing is deleted: retire with active = false.
     match /kits/{kitId} {
-      allow read: if signedIn();
+      allow read: if activeUser();
+      allow create, update: if isAdmin() && validKit(request.resource.data);
     }
     match /items/{itemId} {
-      allow read: if signedIn();
+      allow read: if activeUser();
+      allow create, update: if isAdmin() && request.resource.data.keys().hasOnly(['name', 'active']);
     }
     match /kitItems/{kitItemId} {
-      allow read: if signedIn();
+      allow read: if activeUser();
+      allow create, update: if isAdmin() && validKitItem(request.resource.data);
     }
 
     // Append-only records (R4): only "create" exists, so editing, deleting or re-sending the same id is denied.
+    // Volunteers may register a use, but only paramedics and admins may restock.
     match /movements/{movementId} {
-      allow read: if signedIn() && resource.data.userId == request.auth.uid;
-      allow create: if isOwnNewRecord() && validMovement(request.resource.data);
+      allow read: if activeUser() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isOwnNewRecord() && validMovement(request.resource.data)
+        && (request.resource.data.type == 'uso' || hasRole(['paramedico', 'administrador']));
     }
 
     match /inventoryChecks/{checkId} {
-      allow read: if signedIn() && resource.data.userId == request.auth.uid;
+      allow read: if activeUser() && (resource.data.userId == request.auth.uid || isAdmin());
       allow create: if isOwnNewRecord()
         && request.resource.data.keys().hasOnly(['userId', 'kitId', 'counts', 'createdAt', 'note'])
         && request.resource.data.kitId is string
@@ -57,6 +107,7 @@ service cloud.firestore {
     }
 
     match /reports/{reportId} {
+      allow read: if isAdmin();
       allow create: if isOwnNewRecord()
         && request.resource.data.keys().hasOnly(['userId', 'kitId', 'type', 'description', 'createdAt'])
         && request.resource.data.kitId is string
@@ -65,6 +116,12 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time;
     }
 
-    // users, alerts and auditLogs have no client access yet: Cloud Functions write them and phase 5 adds role-based reads.
+    // Alerts and the audit log are written only by trusted scripts (Admin SDK); only the admin reads them.
+    match /alerts/{alertId} {
+      allow read: if isAdmin();
+    }
+    match /auditLogs/{logId} {
+      allow read: if isAdmin();
+    }
   }
 }

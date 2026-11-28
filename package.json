@@ -35,7 +35,9 @@
     "e2e": "node scripts/e2e.js",
     "seed": "node --env-file-if-exists=.env --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/seed.mjs",
     "backup": "node --env-file-if-exists=.env --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/backup.mjs",
-    "restore": "node --env-file-if-exists=.env --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/restore.mjs"
+    "restore": "node --env-file-if-exists=.env --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/restore.mjs",
+    "add-user": "node --env-file-if-exists=.env --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/add-user.mjs",
+    "deactivate-user": "node --env-file-if-exists=.env --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/deactivate-user.mjs"
   },
   "private": true,
   "devDependencies": {

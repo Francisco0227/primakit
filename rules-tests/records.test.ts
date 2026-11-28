@@ -20,6 +20,8 @@ beforeEach(async () => {
   await testEnv.clearFirestore();
   await testEnv.withSecurityRulesDisabled(async (context) => {
     await setDoc(doc(context.firestore(), 'kits/B01'), { name: 'Las Planillas' });
+    await setDoc(doc(context.firestore(), 'users/ana'), { email: 'ana@correo.com', name: 'Ana', role: 'paramedico', active: true });
+    await setDoc(doc(context.firestore(), 'users/luis'), { email: 'luis@correo.com', name: 'Luis', role: 'paramedico', active: true });
   });
 });
 
