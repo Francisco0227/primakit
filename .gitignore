@@ -51,3 +51,10 @@ coverage/
 # firebase emulators
 .firebase/
 *-debug.log
+
+# Firestore backups contain user data
+backups/
+
+# Firebase service account keys (admin access): never commit
+*firebase-adminsdk*.json
+*service-account*.json
