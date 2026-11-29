@@ -17,8 +17,8 @@ export default function AccountScreen() {
       <Button
         title="Cerrar sesión"
         variant="danger"
-        onPress={() => {
-          signOut();
+        onPress={async() => {
+          await signOut();
           router.replace('/login');
         }}
       />
