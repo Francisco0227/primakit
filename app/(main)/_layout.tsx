@@ -1,9 +1,12 @@
 import { Redirect, Stack } from 'expo-router';
 import { colors } from '@/constants/theme';
 import { useSession } from '@/context/SessionContext';
+import { useAutoSync } from '@/hooks/useOutbox';
 
 export default function MainLayout() {
   const { session } = useSession();
+  // Uploads pending records while someone is signed in.
+  useAutoSync(session !== null);
 
   // Route guard: everything under (main) needs a session.
   if (!session) return <Redirect href="/login" />;

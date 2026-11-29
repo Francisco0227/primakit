@@ -1,12 +1,17 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
 import { router } from 'expo-router';
 import { colors } from '@/constants/theme';
+import { useOutbox } from '@/hooks/useOutbox';
 
-/** Sync indicator; taps through to the Sincronización screen (M9). */
-export function SyncPill({ online = true }: { online?: boolean }) {
+/** Sync indicator with the real queue state; taps through to the Sincronización screen (M9). */
+export function SyncPill() {
+  const { pending, syncing } = useOutbox();
+  const waiting = pending.length > 0;
+  const label = syncing ? 'Sincronizando…' : waiting ? `${pending.length} pendientes` : 'Sincronizado';
+
   return (
-    <Pressable onPress={() => router.push('/sync')} style={[styles.pill, !online && styles.offline]}>
-      <Text style={[styles.text, !online && styles.textOffline]}>{online ? 'Sincronizado' : 'Sin señal'}</Text>
+    <Pressable onPress={() => router.push('/sync')} style={[styles.pill, waiting && styles.offline]}>
+      <Text style={[styles.text, waiting && styles.textOffline]}>{label}</Text>
     </Pressable>
   );
 }

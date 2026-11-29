@@ -1,32 +1,47 @@
 import {
   collection,
   doc,
-  getDoc,
-  getDocs,
+  getDocFromServer,
+  getDocsFromServer,
   limit,
   orderBy,
   query,
   serverTimestamp,
   setDoc,
+  Timestamp,
   where,
   type Firestore,
 } from 'firebase/firestore';
 import type { InventoryCheckDoc, KitDoc, KitItemDoc, KitRepository } from '@/repositories/KitRepository';
+import type { Outbox, PendingRecord } from '@/services/outbox';
 import { summarizeKit } from '@/utils/summarizeKit';
 
-/** Real version: reads and writes Firestore. The Security Rules check every write again on the server. */
-export function createFirestoreKitRepository(db: Firestore): KitRepository {
+/** Sends one queued record. The fixed id makes a repeated upload fail instead of creating a duplicate. */
+export function uploadRecord(db: Firestore, record: PendingRecord): Promise<void> {
+  return setDoc(doc(db, record.collection, record.id), {
+    ...record.data,
+    recordedAt: Timestamp.fromMillis(record.recordedAt),
+    createdAt: serverTimestamp(),
+  });
+}
+
+/**
+ * Real version. Reads always ask the server ("FromServer"): without signal they fail, and the offline
+ * cache shows the last copy instead of an empty list. Writes go to the outbox, which works without signal.
+ */
+export function createFirestoreKitRepository(db: Firestore, outbox: Pick<Outbox, 'add'>): KitRepository {
   async function itemsOf(kitId: string): Promise<KitItemDoc[]> {
-    const snap = await getDocs(query(collection(db, 'kitItems'), where('kitId', '==', kitId)));
+    const snap = await getDocsFromServer(query(collection(db, 'kitItems'), where('kitId', '==', kitId)));
     return snap.docs.map((d) => d.data() as KitItemDoc);
   }
 
+  // The latest count is the one made last on the phone (recordedAt), not the last one to reach the server.
   async function latestCheck(kitId: string): Promise<InventoryCheckDoc | undefined> {
-    const snap = await getDocs(
-      query(collection(db, 'inventoryChecks'), where('kitId', '==', kitId), orderBy('createdAt', 'desc'), limit(1)),
+    const snap = await getDocsFromServer(
+      query(collection(db, 'inventoryChecks'), where('kitId', '==', kitId), orderBy('recordedAt', 'desc'), limit(1)),
     );
     const data = snap.docs[0]?.data();
-    return data ? ({ ...data, createdAt: data.createdAt.toDate() } as InventoryCheckDoc) : undefined;
+    return data ? ({ ...data, createdAt: data.recordedAt.toDate() } as InventoryCheckDoc) : undefined;
   }
 
   async function summary(kit: KitDoc) {
@@ -34,17 +49,14 @@ export function createFirestoreKitRepository(db: Firestore): KitRepository {
     return summarizeKit(kit, items, check);
   }
 
-  // A new document with an id generated on the phone; the same id can never be written twice (append-only rules).
-  const newRecord = (path: string) => doc(collection(db, path));
-
   return {
     async listKits() {
-      const snap = await getDocs(query(collection(db, 'kits'), where('active', '==', true)));
+      const snap = await getDocsFromServer(query(collection(db, 'kits'), where('active', '==', true)));
       const kits = snap.docs.map((d) => ({ id: d.id, ...d.data() }) as KitDoc).sort((a, b) => a.id.localeCompare(b.id));
       return Promise.all(kits.map(async (k) => (await summary(k)).kit));
     },
     async getKit(kitId) {
-      const snap = await getDoc(doc(db, 'kits', kitId));
+      const snap = await getDocFromServer(doc(db, 'kits', kitId));
       const kit = snap.exists() ? ({ id: snap.id, ...snap.data() } as KitDoc) : undefined;
       return kit?.active ? summary(kit) : undefined;
     },
@@ -53,33 +65,30 @@ export function createFirestoreKitRepository(db: Firestore): KitRepository {
       const optional = Object.fromEntries(
         Object.entries({ frap: movement.frap, expiry: movement.expiry, note: movement.note }).filter(([, v]) => v),
       );
-      await setDoc(newRecord('movements'), {
+      await outbox.add('movements', {
         userId: author.uid,
         kitId: movement.kitId,
         itemName: movement.itemName,
         type: movement.type,
         quantity: movement.quantity,
-        createdAt: serverTimestamp(),
         ...optional,
       });
     },
     async saveCheck(check, author) {
-      await setDoc(newRecord('inventoryChecks'), {
+      await outbox.add('inventoryChecks', {
         userId: author.uid,
         userName: author.name,
         kitId: check.kitId,
         counts: check.counts,
-        createdAt: serverTimestamp(),
         ...(check.note ? { note: check.note } : {}),
       });
     },
     async saveReport(report, author) {
-      await setDoc(newRecord('reports'), {
+      await outbox.add('reports', {
         userId: author.uid,
         kitId: report.kitId,
         type: report.type,
         description: report.description,
-        createdAt: serverTimestamp(),
       });
     },
   };

@@ -5,7 +5,7 @@ import {
   initializeTestEnvironment,
   RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
-import { deleteDoc, doc, getDoc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
+import { deleteDoc, doc, getDoc, serverTimestamp, setDoc, Timestamp, updateDoc } from 'firebase/firestore';
 
 let testEnv: RulesTestEnvironment;
 
@@ -45,7 +45,7 @@ function asUser(uid: string) {
 }
 
 function movement(userId: string, type: string) {
-  return { userId, kitId: 'B01', itemName: 'Gasa', type, quantity: 2, createdAt: serverTimestamp() };
+  return { userId, kitId: 'B01', itemName: 'Gasa', type, quantity: 2, createdAt: serverTimestamp(), recordedAt: Timestamp.now() };
 }
 
 describe('Accounts without an active profile', () => {

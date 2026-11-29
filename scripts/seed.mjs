@@ -45,6 +45,7 @@ for (const kit of SAMPLE_KITS) {
         expiredOrDamaged: damaged.includes(item.name),
       })),
       createdAt: Timestamp.fromDate(new Date(date)),
+      recordedAt: Timestamp.fromDate(new Date(date)),
       note: 'Conteo de ejemplo para la demo',
     });
     checks++;

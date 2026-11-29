@@ -5,7 +5,7 @@ import {
   initializeTestEnvironment,
   RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
-import { deleteDoc, doc, getDoc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
+import { deleteDoc, doc, getDoc, serverTimestamp, setDoc, Timestamp, updateDoc } from 'firebase/firestore';
 
 let testEnv: RulesTestEnvironment;
 
@@ -35,11 +35,11 @@ function asUser(uid: string) {
 
 function check(overrides: Record<string, unknown> = {}) {
   const counts = [{ itemId: 'gasa', itemName: 'Gasa', foundQty: 20, expiredOrDamaged: false }];
-  return { userId: 'ana', userName: 'Ana', kitId: 'B01', counts, createdAt: serverTimestamp(), ...overrides };
+  return { userId: 'ana', userName: 'Ana', kitId: 'B01', counts, createdAt: serverTimestamp(), recordedAt: Timestamp.now(), ...overrides };
 }
 
 function movement(overrides: Record<string, unknown> = {}) {
-  return { userId: 'ana', kitId: 'B01', itemName: 'Gasa', type: 'uso', quantity: 2, createdAt: serverTimestamp(), ...overrides };
+  return { userId: 'ana', kitId: 'B01', itemName: 'Gasa', type: 'uso', quantity: 2, createdAt: serverTimestamp(), recordedAt: Timestamp.now(), ...overrides };
 }
 
 describe('Catalog and kits', () => {
@@ -96,7 +96,7 @@ describe('Movements are append-only (R4)', () => {
 describe('Reports and checks', () => {
   test('a user can create a report but not edit it', async () => {
     const db = asUser('ana');
-    const report = { userId: 'ana', kitId: 'B01', type: 'candado', description: 'El candado estaba abierto', createdAt: serverTimestamp() };
+    const report = { userId: 'ana', kitId: 'B01', type: 'candado', description: 'El candado estaba abierto', createdAt: serverTimestamp(), recordedAt: Timestamp.now() };
     await assertSucceeds(setDoc(doc(db, 'reports/r1'), report));
     await assertFails(updateDoc(doc(db, 'reports/r1'), { description: 'Nada pasó' }));
   });
@@ -115,6 +115,17 @@ describe('Reports and checks', () => {
     await assertSucceeds(setDoc(doc(asUser('ana'), 'inventoryChecks/c1'), check()));
     await assertSucceeds(getDoc(doc(asUser('luis'), 'inventoryChecks/c1')));
     await assertFails(getDoc(doc(asUser('intruso'), 'inventoryChecks/c1')));
+  });
+
+  test('a record saved without signal keeps the time it happened, even if it is uploaded a day later', async () => {
+    const yesterday = Timestamp.fromMillis(Date.now() - 24 * 60 * 60 * 1000);
+    await assertSucceeds(setDoc(doc(asUser('ana'), 'movements/off1'), movement({ recordedAt: yesterday })));
+  });
+
+  test('a record cannot claim to have happened in the future', async () => {
+    const inOneHour = Timestamp.fromMillis(Date.now() + 60 * 60 * 1000);
+    await assertFails(setDoc(doc(asUser('ana'), 'movements/fut1'), movement({ recordedAt: inOneHour })));
+    await assertFails(setDoc(doc(asUser('ana'), 'inventoryChecks/fut1'), check({ recordedAt: inOneHour })));
   });
 
   test('a restock may carry an expiry date, but not a long text in it', async () => {

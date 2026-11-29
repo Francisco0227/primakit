@@ -12,8 +12,10 @@ import {
   signOut as firebaseSignOut,
   type User,
 } from "firebase/auth";
-import { doc, getDoc } from "firebase/firestore";
+import { doc, getDocFromServer } from "firebase/firestore";
+import { deviceStore } from "@/lib/deviceStore";
 import { auth, db } from "@/lib/firebase";
+import { withTimeout } from "@/services/outbox";
 import type { Role } from "@/types";
 
 interface Session {
@@ -34,15 +36,37 @@ interface SessionContextValue {
 const SessionContext = createContext<SessionContextValue | null>(null);
 
 const ROLES: Role[] = ["voluntario", "paramedico", "administrador"];
+const PROFILE_KEY = "primakit_profile";
+const OFFLINE_CODES = ["unavailable", "deadline-exceeded"];
+
+async function readSavedProfile(): Promise<Session | null> {
+  try {
+    return JSON.parse((await deviceStore.getItem(PROFILE_KEY)) ?? "null");
+  } catch {
+    return null;
+  }
+}
 
 // The role comes from /users/{uid}, written only by the admin; the Security Rules enforce the same profile (R2).
 async function loadSession(user: User): Promise<Session | null> {
   try {
-    const profile = (await getDoc(doc(db, "users", user.uid))).data();
-    if (profile?.active !== true || !ROLES.includes(profile.role)) return null;
-    return { uid: user.uid, email: user.email ?? "", name: profile.name ?? "", role: profile.role };
-  } catch {
+    const profile = (await withTimeout(getDocFromServer(doc(db, "users", user.uid)), 8000)).data();
+    if (profile?.active !== true || !ROLES.includes(profile.role)) {
+      await deviceStore.removeItem(PROFILE_KEY);
+      return null;
+    }
+    const session = { uid: user.uid, email: user.email ?? "", name: profile.name ?? "", role: profile.role };
+    await deviceStore.setItem(PROFILE_KEY, JSON.stringify(session));
+    return session;
+  } catch (error) {
+    // Without signal: reuse the last profile the server confirmed for this same account.
+    // It only decides what the screens show; the Security Rules still check the real role on every upload.
+    if (OFFLINE_CODES.includes((error as { code?: string }).code ?? "")) {
+      const saved = await readSavedProfile();
+      if (saved?.uid === user.uid && ROLES.includes(saved.role)) return saved;
+    }
     // The rules deny the read for accounts without an active profile.
+    await deviceStore.removeItem(PROFILE_KEY);
     return null;
   }
 }
@@ -81,6 +105,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         setSession(next);
       },
       signOut: async () => {
+        await deviceStore.removeItem(PROFILE_KEY);
         await firebaseSignOut(auth);
         setSession(null);
       },

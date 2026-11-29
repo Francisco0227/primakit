@@ -6,9 +6,3 @@ export const history: HistoryEntry[] = [
   { id: '3', date: '05 oct', action: 'Reposición', kitId: 'B01', type: 'reposicion' },
   { id: '4', date: '01 oct', action: 'Reporte', kitId: 'B05', type: 'reporte' },
 ];
-
-export const pendingWrites = [
-  { id: 'p1', record: 'Conteo', kitId: 'B02', status: 'Pendiente' },
-  { id: 'p2', record: 'Uso FRAP-0412', kitId: 'B02', status: 'Pendiente' },
-  { id: 'p3', record: 'Reporte', kitId: 'B05', status: 'Error' },
-];
