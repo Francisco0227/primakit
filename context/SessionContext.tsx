@@ -15,6 +15,7 @@ import {
 import { doc, getDocFromServer } from "firebase/firestore";
 import { deviceStore } from "@/lib/deviceStore";
 import { auth, db } from "@/lib/firebase";
+import { clearOfflineCache } from "@/repositories/cachedKitRepository";
 import { withTimeout } from "@/services/outbox";
 import type { Role } from "@/types";
 
@@ -47,12 +48,18 @@ async function readSavedProfile(): Promise<Session | null> {
   }
 }
 
+/** Removes what this account left on the phone: saved profile and offline copies (pending records stay). */
+async function forgetDevice() {
+  await deviceStore.removeItem(PROFILE_KEY);
+  await clearOfflineCache(deviceStore);
+}
+
 // The role comes from /users/{uid}, written only by the admin; the Security Rules enforce the same profile (R2).
 async function loadSession(user: User): Promise<Session | null> {
   try {
     const profile = (await withTimeout(getDocFromServer(doc(db, "users", user.uid)), 8000)).data();
     if (profile?.active !== true || !ROLES.includes(profile.role)) {
-      await deviceStore.removeItem(PROFILE_KEY);
+      await forgetDevice();
       return null;
     }
     const session = { uid: user.uid, email: user.email ?? "", name: profile.name ?? "", role: profile.role };
@@ -66,7 +73,7 @@ async function loadSession(user: User): Promise<Session | null> {
       if (saved?.uid === user.uid && ROLES.includes(saved.role)) return saved;
     }
     // The rules deny the read for accounts without an active profile.
-    await deviceStore.removeItem(PROFILE_KEY);
+    await forgetDevice();
     return null;
   }
 }
@@ -105,7 +112,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         setSession(next);
       },
       signOut: async () => {
-        await deviceStore.removeItem(PROFILE_KEY);
+        await forgetDevice();
         await firebaseSignOut(auth);
         setSession(null);
       },

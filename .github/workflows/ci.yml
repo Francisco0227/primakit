@@ -1,0 +1,48 @@
+# CI: en cada push a main y en cada pull request, GitHub revisa lint, tipos, pruebas unitarias
+# y Security Rules (en el emulador, con un proyecto "demo-": no usa Firebase real ni ninguna llave).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Mínimo privilegio: el robot solo puede leer el código.
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      # El emulador de Firestore corre en Java.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Instalar dependencias (exactas del package-lock)
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Pruebas unitarias
+        run: npm test -- --ci
+
+      - name: Instalar Firebase CLI
+        run: npm install -g firebase-tools@15.37.0
+
+      - name: Pruebas de Security Rules (emulador)
+        run: npm run test:rules

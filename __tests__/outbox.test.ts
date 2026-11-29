@@ -91,6 +91,17 @@ describe('Outbox (offline queue)', () => {
     await expect(outbox.add('movements', use)).rejects.toThrow('Too many pending records');
   });
 
+  test('an invalid record never enters the queue', async () => {
+    const outbox = createOutbox({
+      store: createPendingStore(memoryKv()),
+      newId: () => 'x1',
+      upload: jest.fn(),
+      validate: (_, data) => (data.quantity === 0 ? ['invalid_quantity'] : []),
+    });
+    await expect(outbox.add('movements', { ...use, quantity: 0 })).rejects.toMatchObject({ errors: ['invalid_quantity'] });
+    expect(outbox.getState().pending).toHaveLength(0);
+  });
+
   test('it does not upload while nobody is signed in', async () => {
     const upload = jest.fn();
     const outbox = createOutbox({ store: createPendingStore(memoryKv()), newId: () => 'x1', upload, canSync: () => false });

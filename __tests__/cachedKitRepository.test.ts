@@ -1,5 +1,5 @@
 import type { KeyValueStore } from '@/lib/deviceStore';
-import { withOfflineCache } from '@/repositories/cachedKitRepository';
+import { clearOfflineCache, withOfflineCache } from '@/repositories/cachedKitRepository';
 import type { KitRepository } from '@/repositories/KitRepository';
 import { createMemoryKitRepository } from '@/repositories/memoryKitRepository';
 
@@ -28,6 +28,7 @@ function switchable() {
     ...real,
     listKits: () => guard(() => real.listKits()),
     getKit: (id) => guard(() => real.getKit(id)),
+    listMyHistory: (uid) => guard(() => real.listMyHistory(uid)),
   };
   return { repo, state };
 }
@@ -69,5 +70,19 @@ describe('Offline reads', () => {
     expect(await cached.getKit('B99')).toBeUndefined();
     state.online = false;
     expect(await cached.getKit('B99')).toBeUndefined();
+  });
+
+  test('signing out deletes every offline copy from the phone', async () => {
+    const { repo, state } = switchable();
+    const kv = memoryKv();
+    const cached = withOfflineCache(repo, kv);
+    await cached.listKits();
+    await cached.getKit('B01');
+    await cached.listMyHistory('ana');
+    await clearOfflineCache(kv);
+    state.online = false;
+    await expect(cached.listKits()).rejects.toThrow('offline');
+    await expect(cached.getKit('B01')).rejects.toThrow('offline');
+    await expect(cached.listMyHistory('ana')).rejects.toThrow('offline');
   });
 });

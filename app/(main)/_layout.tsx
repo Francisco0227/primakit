@@ -1,12 +1,21 @@
+import { useCallback } from 'react';
+import { Alert } from 'react-native';
 import { Redirect, Stack } from 'expo-router';
 import { colors } from '@/constants/theme';
 import { useSession } from '@/context/SessionContext';
+import { useInactivityLock } from '@/hooks/useInactivityLock';
 import { useAutoSync } from '@/hooks/useOutbox';
 
 export default function MainLayout() {
-  const { session } = useSession();
+  const { session, signOut } = useSession();
   // Uploads pending records while someone is signed in.
   useAutoSync(session !== null);
+  // Shared brigade phones: after 30 min in the background, sign in again.
+  const expire = useCallback(async () => {
+    await signOut();
+    Alert.alert('Sesión cerrada', 'Por seguridad, la sesión se cerró tras 30 minutos sin usar la app.');
+  }, [signOut]);
+  useInactivityLock(session !== null, expire);
 
   // Route guard: everything under (main) needs a session.
   if (!session) return <Redirect href="/login" />;

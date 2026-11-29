@@ -29,6 +29,13 @@ export const MAX_PENDING = 50;
 /** The phone already holds MAX_PENDING records waiting for signal. */
 export class OutboxFullError extends Error {}
 
+/** The record broke a rule before entering the outbox; `errors` says which. */
+export class InvalidRecordError extends Error {
+  constructor(readonly errors: string[]) {
+    super(`Invalid record: ${errors.join(', ')}`);
+  }
+}
+
 // Answers from the server that will never change by retrying.
 const PERMANENT_ERRORS = ['permission-denied', 'invalid-argument', 'already-exists', 'failed-precondition'];
 
@@ -61,6 +68,8 @@ export interface OutboxOptions {
   newId: (collection: RecordCollection) => string;
   /** Uploading without a signed-in user would be refused and the record lost, so it waits. */
   canSync?: () => boolean;
+  /** Last check before queueing; returns the errors found (empty = valid). */
+  validate?: (collection: RecordCollection, data: Record<string, unknown>) => string[];
   now?: () => number;
   max?: number;
 }
@@ -69,7 +78,15 @@ export interface OutboxOptions {
  * Offline queue: every record is first saved on the phone and then uploaded in order,
  * now or when the signal comes back. Dependencies are injected so tests need no phone or network.
  */
-export function createOutbox({ store, upload, newId, canSync = () => true, now = Date.now, max = MAX_PENDING }: OutboxOptions) {
+export function createOutbox({
+  store,
+  upload,
+  newId,
+  canSync = () => true,
+  validate = () => [],
+  now = Date.now,
+  max = MAX_PENDING,
+}: OutboxOptions) {
   let state: OutboxState = { pending: [], discarded: 0, syncing: false };
   const listeners = new Set<() => void>();
   let saving = Promise.resolve();
@@ -126,6 +143,8 @@ export function createOutbox({ store, upload, newId, canSync = () => true, now =
   /** Saves the record on the phone (resolves once it is safe there) and starts uploading in the background. */
   async function add(collection: RecordCollection, data: Record<string, unknown>): Promise<PendingRecord> {
     await ready;
+    const errors = validate(collection, data);
+    if (errors.length > 0) throw new InvalidRecordError(errors);
     if (state.pending.length >= max) {
       throw new OutboxFullError(`Too many pending records (max ${max}). Connect to the internet to upload them.`);
     }
