@@ -2,6 +2,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { statusStyle } from '@/constants/theme';
 import type { KitStatus } from '@/types';
 
+/** Colored label with a kit's status (Completo, Bajo, Crítico, Sin revisar). */
 export function StatusBadge({ status }: { status: KitStatus }) {
   const s = statusStyle[status];
   return (

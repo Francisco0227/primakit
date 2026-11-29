@@ -1,3 +1,4 @@
+// Security Rules, run on the Firestore emulator: how records (uses, restocks, counts, reports) are written and read.
 import { readFileSync } from 'node:fs';
 import {
   assertFails,
@@ -41,19 +42,23 @@ afterAll(async () => {
   await testEnv.cleanup();
 });
 
+/** Firestore as seen by a signed-in user with this uid. */
 function asUser(uid: string) {
   return testEnv.authenticatedContext(uid).firestore();
 }
 
+/** A valid count by Ana; `overrides` changes fields to try invalid ones. */
 function check(overrides: Record<string, unknown> = {}) {
   const counts = [{ itemId: 'gasa', itemName: 'Gasa', foundQty: 20, expiredOrDamaged: false }];
   return { userId: 'ana', userName: 'Ana', kitId: 'B01', counts, createdAt: serverTimestamp(), recordedAt: Timestamp.now(), ...overrides };
 }
 
+/** A valid use by Ana; `overrides` changes fields to try invalid ones. */
 function movement(overrides: Record<string, unknown> = {}) {
   return { userId: 'ana', kitId: 'B01', itemName: 'Gasa', type: 'uso', quantity: 2, createdAt: serverTimestamp(), recordedAt: Timestamp.now(), ...overrides };
 }
 
+// The catalog is read-only for the team.
 describe('Catalog and kits', () => {
   test('a signed-in user can read a kit', async () => {
     await assertSucceeds(getDoc(doc(asUser('ana'), 'kits/B01')));
@@ -64,6 +69,7 @@ describe('Catalog and kits', () => {
   });
 });
 
+// Uses and restocks: only created, by their author, with valid fields; never edited or deleted.
 describe('Movements are append-only (R4)', () => {
   test('a user can create a valid movement of their own', async () => {
     await assertSucceeds(setDoc(doc(asUser('ana'), 'movements/m1'), movement()));
@@ -113,6 +119,7 @@ describe('Movements are append-only (R4)', () => {
   });
 });
 
+// Reports and counts follow the same rules, plus the record's real time (recordedAt) and restock fields.
 describe('Reports and checks', () => {
   test('a user can create a report but not edit it', async () => {
     const db = asUser('ana');
@@ -155,6 +162,7 @@ describe('Reports and checks', () => {
   });
 });
 
+// Alerts, the audit log and profiles are written only by the admin scripts (Admin SDK).
 describe('Server-only collections', () => {
   test.each(['auditLogs/l1', 'alerts/a1', 'users/ana'])('a client cannot write %s', async (path) => {
     await assertFails(setDoc(doc(asUser('ana'), path), { anything: true }));

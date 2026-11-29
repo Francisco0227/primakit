@@ -7,6 +7,7 @@ interface Props {
   variant?: 'primary' | 'secondary' | 'danger';
 }
 
+/** Large tap target (52 px high). `secondary` is outlined; `danger` is red (e.g. sign-out). */
 export function Button({ title, onPress, variant = 'primary' }: Props) {
   return (
     <Pressable

@@ -1,4 +1,7 @@
-/** Loads the supply catalog, the sample kits, their sample counts and a little history into Firestore. Safe to re-run: fixed ids overwrite with the same data. */
+/**
+ * Loads the supply catalog, the sample kits, their sample counts and a little history into Firestore.
+ * Safe to re-run: fixed ids overwrite with the same data. Usage: npm run seed
+ */
 import { Timestamp } from 'firebase-admin/firestore';
 import { PRIMAKIT_INVENTORY } from '../constants/inventory.ts';
 import { SAMPLE_HISTORY, SAMPLE_KITS } from '../data/kits.ts';

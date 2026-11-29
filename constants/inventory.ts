@@ -2,12 +2,12 @@
 export interface InventoryItem {
   name: string;
   expectedQty: number;
-  /** Alert threshold: fewer units than this means LOW_STOCK. The admin will edit it per kit. */
+  /** Alert threshold: fewer units than this means LOW_STOCK. */
   minQty: number;
 }
 
-// Official 17-item list. Quantities and thresholds are PROVISIONAL (only "Gasa: 20" comes from TC-02, Ken);
-// the admin will edit them per kit once Firestore is connected. Gasa's threshold must stay above 12 for TC-02.
+// Official 17-item list. `npm run seed` copies it to Firestore (/items and /kitItems), where the admin edits it
+// per kit. Quantities are provisional except "Gasa: 20" (Ken's TC-02); Gasa's threshold must stay above 12 for TC-02.
 export const PRIMAKIT_INVENTORY: InventoryItem[] = [
   { name: 'Collarín', expectedQty: 1, minQty: 1 },
   { name: 'Venda del 5', expectedQty: 4, minQty: 2 },

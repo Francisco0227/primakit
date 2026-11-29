@@ -1,3 +1,4 @@
+// Security Rules, run on the Firestore emulator: without a session nothing can be read or written.
 import { readFileSync } from 'node:fs';
 import { assertFails, initializeTestEnvironment, RulesTestEnvironment } from '@firebase/rules-unit-testing';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
@@ -16,12 +17,12 @@ afterAll(async () => {
 });
 
 describe('Firestore rules: deny by default', () => {
-  test('sin sesión no se puede leer un botiquín', async () => {
+  test('without a session a kit cannot be read', async () => {
     const db = testEnv.unauthenticatedContext().firestore();
     await assertFails(getDoc(doc(db, 'kits/B01')));
   });
 
-  test('sin sesión no se puede escribir un botiquín', async () => {
+  test('without a session a kit cannot be written', async () => {
     const db = testEnv.unauthenticatedContext().firestore();
     await assertFails(setDoc(doc(db, 'kits/B01'), { name: 'Hackeado' }));
   });

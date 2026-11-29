@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, statusStyle } from '@/constants/theme';
 import type { Kit } from '@/types';
 
+/** One kit in the list: traffic-light dot, id, name and status summary. */
 export function KitCard({ kit, onPress }: { kit: Kit; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={styles.card}>

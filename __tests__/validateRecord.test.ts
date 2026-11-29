@@ -1,3 +1,5 @@
+// A movement must be well formed before it is accepted; utils/validateOutgoing.ts reuses this check
+// before anything enters the offline queue.
 import { PRIMAKIT_INVENTORY } from '@/constants/inventory';
 import { validateBatch, validateRecord } from '@/utils/validateRecord';
 
@@ -10,6 +12,7 @@ function record(overrides: Record<string, unknown> = {}) {
   return { id: 'rec-1', type: 'uso', kitId: 'B01', itemName: 'Gasa', quantity: 2, createdAt: '2026-11-27T10:00:00Z', ...overrides };
 }
 
+// One record: hostile or broken input is rejected with a reason; plain text in notes is accepted.
 describe('validateRecord', () => {
   test('a well-formed record has no errors', () => {
     expect(validateRecord(record(), context)).toEqual([]);
@@ -40,6 +43,7 @@ describe('validateRecord', () => {
   });
 });
 
+// Several records: a repeated id is a duplicate (a retry must not count twice).
 describe('validateBatch', () => {
   test('the same record sent twice is flagged as a duplicate', () => {
     expect(validateBatch([record(), record()], context)).toEqual([[], ['duplicate_id']]);

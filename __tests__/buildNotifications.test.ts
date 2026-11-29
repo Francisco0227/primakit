@@ -1,3 +1,4 @@
+// "Notificaciones" (M10): which notices the phone shows, and in which order, from data it already has.
 import type { Kit } from '@/types';
 import { buildNotifications } from '@/utils/buildNotifications';
 
@@ -8,6 +9,7 @@ function kit(id: string, overrides: Partial<Kit> = {}): Kit {
   return { id, name: `Kit ${id}`, location: '', status: 'completo', summary: 'Completo', lastCheckAt: NOW - DAY, ...overrides };
 }
 
+/** Nothing pending or discarded in the outbox. */
 const quiet = { pending: 0, discarded: 0, now: NOW };
 
 describe('buildNotifications', () => {

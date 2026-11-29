@@ -36,7 +36,7 @@ export function parseThrottle(raw: string | null, now: number): LoginThrottle {
       return { failures: value.failures, lockedUntil: Math.min(value.lockedUntil, now + MAX_LOCK_MS) };
     }
   } catch {
-    // fall through
+    // Not valid JSON: treated as no failures below.
   }
   return NO_FAILURES;
 }

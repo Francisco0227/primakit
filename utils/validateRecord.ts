@@ -1,6 +1,6 @@
 import { DEFAULT_MAX_COUNT } from '@/utils/evaluateKitCheck';
 
-/** Reasons a record coming from a phone's sync batch is rejected (R4). */
+/** Reasons a use or restock record is rejected (R4). Used by utils/validateOutgoing.ts before queueing. */
 export type RecordError =
   | 'not_an_object'
   | 'unknown_field'

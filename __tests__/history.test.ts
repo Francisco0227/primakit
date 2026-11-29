@@ -1,3 +1,4 @@
+// "Mi historial" (M8): the user's own records from the server plus the ones still waiting in the outbox.
 import { createMemoryKitRepository } from '@/repositories/memoryKitRepository';
 import type { PendingRecord } from '@/services/outbox';
 import { pendingToHistory, toHistoryEntries } from '@/utils/historyEntries';

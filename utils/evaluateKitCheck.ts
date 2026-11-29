@@ -16,7 +16,7 @@ export interface Difference {
 }
 
 export type KitCheckStatus = 'COMPLETE' | 'LOW_STOCK' | 'EXPIRED';
-/** Count limits that the admin will configure per kit. */
+/** Count limits; `maxCount` defaults to 100 units per supply (stored per kit as /kits/{id}.maxCount). */
 export interface KitCheckOptions {
   maxCount?: number;
 }

@@ -1,5 +1,6 @@
 import type { KitStatus } from '@/types';
 
+/** App palette. Status colors come in pairs: text/border color and a light background. */
 export const colors = {
   primary: '#1B4D3E',
   primaryText: '#FFFFFF',
@@ -20,6 +21,7 @@ export const colors = {
 
 export const spacing = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32 };
 
+/** Label and colors for each kit status (traffic light). */
 export const statusStyle: Record<KitStatus, { label: string; color: string; bg: string }> = {
   completo: { label: 'Completo', color: colors.success, bg: colors.successBg },
   bajo: { label: 'Bajo', color: colors.warning, bg: colors.warningBg },

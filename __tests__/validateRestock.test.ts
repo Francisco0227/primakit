@@ -1,3 +1,4 @@
+// "Reponer insumos" (M6): quantity and expiry date (MM/AAAA) typed by a paramedic.
 import { validateRestock } from '@/utils/validateRestock';
 
 const today = { year: 2026, month: 11 };

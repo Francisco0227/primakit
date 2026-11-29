@@ -1,9 +1,12 @@
+// Shrinkage ("merma no justificada"): units that disappeared between two counts without a registered use.
+// scripts/alerts.mjs runs this function to write the admin's alerts.
 import { detectShrinkage, type MovementSnapshot } from '@/utils/detectShrinkage';
 
 const OCT_1 = new Date(2026, 9, 1).getTime();
 const OCT_5 = new Date(2026, 9, 5).getTime();
 const OCT_12 = new Date(2026, 9, 12).getTime();
 
+/** A count with gauze and gloves at a given time. */
 const count = (recordedAt: number, gasa: unknown, guantes: unknown = 10) => ({
   recordedAt,
   counts: [
@@ -12,6 +15,7 @@ const count = (recordedAt: number, gasa: unknown, guantes: unknown = 10) => ({
   ],
 });
 
+/** A use or restock of gauze (by default on Oct 5, between the two counts). */
 const move = (type: 'uso' | 'reposicion', quantity: number, recordedAt = OCT_5, itemName = 'Gasa'): MovementSnapshot => ({
   itemName,
   type,

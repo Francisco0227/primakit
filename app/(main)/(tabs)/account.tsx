@@ -7,7 +7,7 @@ import { roleLabels } from '@/constants/roles';
 import { useSession } from '@/context/SessionContext';
 import { useOutbox } from '@/hooks/useOutbox';
 
-/** Menú > Cerrar sesión (the design keeps it in the overflow menu next to Mi historial). */
+/** Cuenta: the signed-in user's email and role, a shortcut to Sincronización, and sign-out. */
 export default function AccountScreen() {
   const { session, signOut } = useSession();
   const { pending } = useOutbox();

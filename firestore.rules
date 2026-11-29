@@ -119,6 +119,7 @@ service cloud.firestore {
         && validNote(request.resource.data);
     }
 
+    // Problem reports: anyone active creates their own; only the admin reads them.
     match /reports/{reportId} {
       allow read: if isAdmin();
       allow create: if isOwnNewRecord()

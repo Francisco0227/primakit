@@ -1,3 +1,4 @@
+// Last check on the phone before a record enters the outbox. Same limits as firestore.rules.
 import { validateOutgoing } from '@/utils/validateOutgoing';
 
 const NOW = Date.now();

@@ -8,8 +8,10 @@ import {
   type LoginThrottle,
 } from '@/utils/securityPolicy';
 
+// Security policy: brake on repeated wrong passwords and sign-out after too long in the background.
 const NOW = 1_000_000;
 
+/** The state after `times` wrong passwords in a row. */
 function fail(times: number, now = NOW): LoginThrottle {
   let state = NO_FAILURES;
   for (let i = 0; i < times; i++) state = registerFailure(state, now);

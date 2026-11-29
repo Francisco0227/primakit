@@ -1,3 +1,4 @@
+// The offline queue: records are saved on the phone first and uploaded later, once and in order.
 import type { KeyValueStore } from '@/lib/deviceStore';
 import { classifySyncError, createOutbox, withTimeout, type PendingRecord } from '@/services/outbox';
 import { createPendingStore } from '@/services/pendingStore';
@@ -122,6 +123,7 @@ describe('Outbox (offline queue)', () => {
   });
 });
 
+// Which upload errors are worth retrying (network) and which are final (the server said no).
 describe('classifySyncError', () => {
   test.each([
     ['unavailable', 'retry'],
@@ -137,6 +139,7 @@ describe('classifySyncError', () => {
   });
 });
 
+// A request without an answer is treated as "no signal".
 describe('withTimeout', () => {
   test('gives up on a request that never answers', async () => {
     await expect(withTimeout(new Promise(() => {}), 10)).rejects.toMatchObject({ code: 'deadline-exceeded' });

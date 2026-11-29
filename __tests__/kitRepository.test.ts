@@ -5,6 +5,7 @@ import { formatCheckDate } from '@/utils/summarizeKit';
 const OCT_12 = new Date(2026, 9, 12, 10, 40);
 const ana = { uid: 'ana', name: 'Ana' };
 
+/** Two active kits and one retired, each with two supplies. */
 function sampleData(): MemoryData {
   return {
     kits: [
@@ -19,6 +20,7 @@ function sampleData(): MemoryData {
   };
 }
 
+/** A count of both supplies; `expired` marks the gauze as expired or damaged. */
 function count(gasa: number, guantes: number, expired = false): CheckCount[] {
   return [
     { itemId: 'gasa', itemName: 'Gasa', foundQty: gasa, expiredOrDamaged: expired },
@@ -26,6 +28,7 @@ function count(gasa: number, guantes: number, expired = false): CheckCount[] {
   ];
 }
 
+// The data layer the screens use, tested with its in-memory version: kit status comes from the latest count.
 describe('KitRepository (memory version)', () => {
   test('lists only active kits', async () => {
     const repo = createMemoryKitRepository(sampleData());
@@ -93,6 +96,7 @@ describe('KitRepository (memory version)', () => {
   });
 });
 
+// The date shown as "Última revisión".
 describe('formatCheckDate', () => {
   test.each([
     [new Date(2026, 9, 12, 10, 40), '12 oct, 10:40'],

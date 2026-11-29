@@ -1,3 +1,4 @@
+// Security Rules, run on the Firestore emulator: what each role may do (voluntario, paramédico, administrador).
 import { readFileSync } from 'node:fs';
 import {
   assertFails,
@@ -9,6 +10,7 @@ import { deleteDoc, doc, getDoc, serverTimestamp, setDoc, Timestamp, updateDoc }
 
 let testEnv: RulesTestEnvironment;
 
+// One profile per role, plus a deactivated one. "intruso" signs in but has no profile at all.
 const PROFILES = {
   vol: { email: 'vol@correo.com', name: 'Vol', role: 'voluntario', active: true },
   para: { email: 'para@correo.com', name: 'Para', role: 'paramedico', active: true },
@@ -40,6 +42,7 @@ afterAll(async () => {
   await testEnv.cleanup();
 });
 
+/** Firestore as seen by a signed-in user with this uid. */
 function asUser(uid: string) {
   return testEnv.authenticatedContext(uid).firestore();
 }
@@ -48,6 +51,7 @@ function movement(userId: string, type: string) {
   return { userId, kitId: 'B01', itemName: 'Gasa', type, quantity: 2, createdAt: serverTimestamp(), recordedAt: Timestamp.now() };
 }
 
+// Signing in is not enough: an active profile created by the admin is required.
 describe('Accounts without an active profile', () => {
   test('a self-registered account with no profile cannot read kits', async () => {
     await assertFails(getDoc(doc(asUser('intruso'), 'kits/B01')));
@@ -59,6 +63,7 @@ describe('Accounts without an active profile', () => {
   });
 });
 
+// Ken's permission matrix: who may restock, edit kits and read others' records or alerts.
 describe('Role permissions (Ken permission matrix)', () => {
   test('a volunteer can register a use but not a restock', async () => {
     await assertSucceeds(setDoc(doc(asUser('vol'), 'movements/m1'), movement('vol', 'uso')));
@@ -93,6 +98,7 @@ describe('Role permissions (Ken permission matrix)', () => {
   });
 });
 
+// The role lives in /users and only the admin writes it (R2).
 describe('Profiles cannot be self-promoted (R2)', () => {
   test('a user reads their own profile but not someone else’s', async () => {
     await assertSucceeds(getDoc(doc(asUser('vol'), 'users/vol')));

@@ -6,6 +6,7 @@ interface Props extends TextInputProps {
   error?: string;
 }
 
+/** Labeled text input; `error` shows a red message under it. */
 export function TextField({ label, error, style, ...rest }: Props) {
   return (
     <View style={styles.wrapper}>

@@ -1,8 +1,10 @@
+// Offline reads: the last answer from the server is kept on the phone and shown when there is no signal.
 import type { KeyValueStore } from '@/lib/deviceStore';
 import { clearOfflineCache, withOfflineCache } from '@/repositories/cachedKitRepository';
 import type { KitRepository } from '@/repositories/KitRepository';
 import { createMemoryKitRepository } from '@/repositories/memoryKitRepository';
 
+/** The phone's storage, simulated with a Map. */
 function memoryKv(): KeyValueStore {
   const map = new Map<string, string>();
   return {

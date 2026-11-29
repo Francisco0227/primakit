@@ -7,6 +7,7 @@ interface Props {
   onPress: () => void;
 }
 
+/** Selectable pill used for filters and single choices (supply, reason, kit). */
 export function Chip({ label, selected, onPress }: Props) {
   return (
     <Pressable onPress={onPress} style={[styles.chip, selected && styles.selected]}>
