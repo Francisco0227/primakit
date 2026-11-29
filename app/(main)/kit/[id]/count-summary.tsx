@@ -9,6 +9,7 @@ import { colors } from '@/constants/theme';
 import { useSession } from '@/context/SessionContext';
 import { useKit } from '@/hooks/useKit';
 import { kitRepository } from '@/repositories';
+import { saveErrorMessage } from '@/utils/saveErrorMessage';
 
 /** M4b Resumen del conteo: expected vs counted, shown before the record is saved. */
 export default function CountSummaryScreen() {
@@ -38,8 +39,8 @@ export default function CountSummaryScreen() {
         session,
       );
       router.replace({ pathname: '/saved', params: { kitId: id } });
-    } catch {
-      Alert.alert('No se pudo guardar', 'Intenta de nuevo.');
+    } catch (error) {
+      Alert.alert('No se pudo guardar', saveErrorMessage(error));
     } finally {
       saving.current = false;
     }
@@ -51,7 +52,9 @@ export default function CountSummaryScreen() {
       {diffs.map((d) => (
         <Row key={d.id} label={`${d.name} (esp. ${d.expected}, real ${d.real})`} value={d.diff > 0 ? `+${d.diff}` : `${d.diff}`} highlight={d.diff < 0} />
       ))}
-      {missing ? <Notice tone="warning">Faltantes sin uso registrado: se generará una alerta de merma no justificada.</Notice> : null}
+      {missing ? (
+        <Notice tone="warning">Faltan insumos respecto a lo esperado. El administrador revisará si hay merma no justificada.</Notice>
+      ) : null}
       <Notice>Una vez confirmado, el conteo no se puede editar.</Notice>
       <Button title="Confirmar" onPress={confirm} />
       <Button title="Volver a editar" variant="secondary" onPress={() => router.back()} />

@@ -1,4 +1,6 @@
 import type {
+  AdminAlert,
+  HistoryRecord,
   InventoryCheckDoc,
   KitDoc,
   KitItemDoc,
@@ -12,6 +14,7 @@ export interface MemoryData {
   kits: KitDoc[];
   kitItems: KitItemDoc[];
   checks?: InventoryCheckDoc[];
+  alerts?: AdminAlert[];
 }
 
 /**
@@ -19,9 +22,12 @@ export interface MemoryData {
  * `now` is injected so tests control the dates.
  */
 export function createMemoryKitRepository(data: MemoryData, now: () => Date = () => new Date()) {
-  const checks = [...(data.checks ?? [])];
-  const movements: (NewMovement & { userId: string })[] = [];
+  const checks: (InventoryCheckDoc & { userId?: string })[] = [...(data.checks ?? [])];
+  const movements: (NewMovement & { userId: string; recordedAt: number })[] = [];
   const reports: (NewReport & { userId: string })[] = [];
+  let nextId = 1;
+  const ids = new Map<object, string>();
+  const idOf = (record: object) => ids.get(record) ?? ids.set(record, `m${nextId++}`).get(record)!;
 
   const latestCheck = (kitId: string) =>
     checks
@@ -40,13 +46,27 @@ export function createMemoryKitRepository(data: MemoryData, now: () => Date = ()
       return kit ? summary(kit) : undefined;
     },
     async saveMovement(movement, author) {
-      movements.push({ ...movement, userId: author.uid });
+      movements.push({ ...movement, userId: author.uid, recordedAt: now().getTime() });
     },
     async saveCheck(check, author) {
-      checks.push({ kitId: check.kitId, counts: check.counts, userName: author.name, createdAt: now() });
+      checks.push({ kitId: check.kitId, counts: check.counts, userId: author.uid, userName: author.name, createdAt: now() });
     },
     async saveReport(report, author) {
       reports.push({ ...report, userId: author.uid });
+    },
+    async listMyHistory(uid) {
+      const records: HistoryRecord[] = [
+        ...movements
+          .filter((m) => m.userId === uid)
+          .map((m) => ({ id: idOf(m), type: m.type, kitId: m.kitId, itemName: m.itemName, quantity: m.quantity, recordedAt: m.recordedAt })),
+        ...checks
+          .filter((c) => c.userId === uid)
+          .map((c) => ({ id: idOf(c), type: 'conteo' as const, kitId: c.kitId, recordedAt: c.createdAt.getTime() })),
+      ];
+      return records.sort((a, b) => b.recordedAt - a.recordedAt);
+    },
+    async listAlerts() {
+      return [...(data.alerts ?? [])].sort((a, b) => b.recordedAt - a.recordedAt);
     },
   };
 

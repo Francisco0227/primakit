@@ -26,6 +26,9 @@ export interface OutboxState {
 
 export const MAX_PENDING = 50;
 
+/** The phone already holds MAX_PENDING records waiting for signal. */
+export class OutboxFullError extends Error {}
+
 // Answers from the server that will never change by retrying.
 const PERMANENT_ERRORS = ['permission-denied', 'invalid-argument', 'already-exists', 'failed-precondition'];
 
@@ -124,7 +127,7 @@ export function createOutbox({ store, upload, newId, canSync = () => true, now =
   async function add(collection: RecordCollection, data: Record<string, unknown>): Promise<PendingRecord> {
     await ready;
     if (state.pending.length >= max) {
-      throw new Error(`Too many pending records (max ${max}). Connect to the internet to upload them.`);
+      throw new OutboxFullError(`Too many pending records (max ${max}). Connect to the internet to upload them.`);
     }
     const record: PendingRecord = { id: newId(collection), collection, data, recordedAt: now() };
     setState({ pending: [...state.pending, record] });

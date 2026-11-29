@@ -1,7 +1,7 @@
-/** Loads the supply catalog, the sample kits and their sample counts into Firestore. Safe to re-run: fixed ids overwrite with the same data. */
+/** Loads the supply catalog, the sample kits, their sample counts and a little history into Firestore. Safe to re-run: fixed ids overwrite with the same data. */
 import { Timestamp } from 'firebase-admin/firestore';
 import { PRIMAKIT_INVENTORY } from '../constants/inventory.ts';
-import { SAMPLE_KITS } from '../data/kits.ts';
+import { SAMPLE_HISTORY, SAMPLE_KITS } from '../data/kits.ts';
 import { adminDb } from './admin.mjs';
 
 // The 5 sample kits live in data/kits.ts. The other 6 of the 11 are pending their official names.
@@ -52,7 +52,34 @@ for (const kit of SAMPLE_KITS) {
   }
 }
 
+// Older history for one kit, so `npm run alerts` can show a shrinkage alert in the demo.
+const { kitId, previousCheck, uses } = SAMPLE_HISTORY;
+const previousAt = Timestamp.fromDate(new Date(previousCheck.date));
+batch.set(db.doc(`inventoryChecks/demo-${kitId}-prev`), {
+  userId: 'demo',
+  userName: previousCheck.by,
+  kitId,
+  counts: PRIMAKIT_INVENTORY.map((item) => ({ itemId: slug(item.name), itemName: item.name, foundQty: item.expectedQty, expiredOrDamaged: false })),
+  createdAt: previousAt,
+  recordedAt: previousAt,
+  note: 'Conteo de ejemplo para la demo',
+});
+checks++;
+uses.forEach((use, i) => {
+  const at = Timestamp.fromDate(new Date(use.date));
+  batch.set(db.doc(`movements/demo-${kitId}-use${i + 1}`), {
+    userId: 'demo',
+    kitId,
+    itemName: use.itemName,
+    type: 'uso',
+    quantity: use.quantity,
+    createdAt: at,
+    recordedAt: at,
+    note: 'Uso de ejemplo para la demo',
+  });
+});
+
 await batch.commit();
 console.log(
-  `Seeded ${PRIMAKIT_INVENTORY.length} items, ${SAMPLE_KITS.length} kits, ${SAMPLE_KITS.length * PRIMAKIT_INVENTORY.length} kit items and ${checks} sample counts.`,
+  `Seeded ${PRIMAKIT_INVENTORY.length} items, ${SAMPLE_KITS.length} kits, ${SAMPLE_KITS.length * PRIMAKIT_INVENTORY.length} kit items, ${checks} sample counts and ${uses.length} sample uses.`,
 );

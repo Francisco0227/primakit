@@ -38,7 +38,8 @@
     "backup": "node --env-file-if-exists=.env --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/backup.mjs",
     "restore": "node --env-file-if-exists=.env --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/restore.mjs",
     "add-user": "node --env-file-if-exists=.env --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/add-user.mjs",
-    "deactivate-user": "node --env-file-if-exists=.env --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/deactivate-user.mjs"
+    "deactivate-user": "node --env-file-if-exists=.env --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/deactivate-user.mjs",
+    "alerts": "node --env-file-if-exists=.env --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/alerts.mjs"
   },
   "private": true,
   "devDependencies": {

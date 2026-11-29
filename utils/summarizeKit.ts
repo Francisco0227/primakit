@@ -35,7 +35,12 @@ export function summarizeKit(
     return { kit: { ...base, status: 'sin_revisar', summary: 'Sin revisar' }, items };
   }
 
-  const checked = { ...base, lastCheck: formatCheckDate(latestCheck.createdAt), lastCheckBy: latestCheck.userName };
+  const checked = {
+    ...base,
+    lastCheck: formatCheckDate(latestCheck.createdAt),
+    lastCheckBy: latestCheck.userName,
+    lastCheckAt: latestCheck.createdAt.getTime(),
+  };
   try {
     const result = evaluateKitCheck(
       itemDocs.map((i) => ({ name: i.itemName, expectedQty: i.expectedQty, minQty: i.minQty })),

@@ -1,4 +1,5 @@
 import type { Kit, KitItem } from '@/types';
+import type { ShrinkageItem } from '@/utils/detectShrinkage';
 
 /** A kit as stored in /kits. */
 export interface KitDoc {
@@ -61,6 +62,30 @@ export interface NewReport {
   description: string;
 }
 
+/** One of the user's own records, for Mi historial. */
+export interface HistoryRecord {
+  id: string;
+  type: 'uso' | 'reposicion' | 'conteo' | 'reporte';
+  kitId: string;
+  itemName?: string;
+  quantity?: number;
+  /** When it happened on the phone (ms). */
+  recordedAt: number;
+  /** Still in the phone's outbox. */
+  pending?: boolean;
+}
+
+/** A shrinkage alert written by scripts/alerts.mjs. Only the admin can read them. */
+export interface AdminAlert {
+  id: string;
+  kitId: string;
+  kitName: string;
+  countedBy: string;
+  recordedAt: number;
+  items: ShrinkageItem[];
+  invalid: string[];
+}
+
 /**
  * Everything the screens need from the data layer. Screens only know this interface,
  * so the same screens work with Firestore (real app) or with memory (tests).
@@ -71,4 +96,8 @@ export interface KitRepository {
   saveMovement(movement: NewMovement, author: Author): Promise<void>;
   saveCheck(check: NewCheck, author: Author): Promise<void>;
   saveReport(report: NewReport, author: Author): Promise<void>;
+  /** The user's own uses, restocks and counts, newest first. */
+  listMyHistory(uid: string): Promise<HistoryRecord[]>;
+  /** Shrinkage alerts, newest first (admin only: the rules deny everyone else). */
+  listAlerts(): Promise<AdminAlert[]>;
 }

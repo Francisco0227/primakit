@@ -32,3 +32,13 @@ export const SAMPLE_KITS: SampleKit[] = [
   { id: 'B04', name: 'El Pedernal', location: '20.6590, 103.5390' },
   { id: 'B05', name: 'Mesa Bola', location: '20.6733, 103.5655', lastCheck: { by: 'Juan', date: '2026-10-13T08:15:00' } },
 ];
+
+/**
+ * Older demo records for B02, so `npm run alerts` has something to find: a full count on Oct 1,
+ * one registered use of 2 gauzes, and then the Oct 12 count above with gauzes and gloves missing.
+ */
+export const SAMPLE_HISTORY = {
+  kitId: 'B02',
+  previousCheck: { by: 'Luis', date: '2026-10-01T09:00:00' },
+  uses: [{ itemName: 'Gasa', quantity: 2, date: '2026-10-05T12:00:00' }],
+};

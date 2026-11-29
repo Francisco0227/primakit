@@ -11,6 +11,7 @@ import { colors, spacing } from '@/constants/theme';
 import { useSession } from '@/context/SessionContext';
 import { useKit } from '@/hooks/useKit';
 import { kitRepository } from '@/repositories';
+import { saveErrorMessage } from '@/utils/saveErrorMessage';
 import { validateUse } from '@/utils/validateUse';
 
 const reasons = ['Accidente', 'Reemplazo dañado', 'Caducado', 'Otro'];
@@ -47,8 +48,8 @@ export default function TakeScreen() {
         session,
       );
       router.replace({ pathname: '/saved', params: { kitId: id } });
-    } catch {
-      Alert.alert('No se pudo guardar', 'Intenta de nuevo.');
+    } catch (error) {
+      Alert.alert('No se pudo guardar', saveErrorMessage(error));
     } finally {
       saving.current = false;
     }

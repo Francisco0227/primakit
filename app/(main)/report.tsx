@@ -10,6 +10,7 @@ import { colors, spacing } from '@/constants/theme';
 import { useSession } from '@/context/SessionContext';
 import { useKits } from '@/hooks/useKits';
 import { kitRepository } from '@/repositories';
+import { saveErrorMessage } from '@/utils/saveErrorMessage';
 
 const types = ['Acceso sospechoso', 'Botiquín dañado', 'Otro'];
 const MAX_DESCRIPTION = 500;
@@ -38,8 +39,8 @@ export default function ReportScreen() {
     try {
       await kitRepository.saveReport({ kitId: selectedKit, type, description: text }, session);
       router.replace({ pathname: '/saved', params: { kitId: selectedKit } });
-    } catch {
-      Alert.alert('No se pudo enviar', 'Intenta de nuevo.');
+    } catch (error) {
+      Alert.alert('No se pudo enviar', saveErrorMessage(error));
     } finally {
       saving.current = false;
     }

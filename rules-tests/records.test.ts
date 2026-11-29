@@ -5,7 +5,19 @@ import {
   initializeTestEnvironment,
   RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
-import { deleteDoc, doc, getDoc, serverTimestamp, setDoc, Timestamp, updateDoc } from 'firebase/firestore';
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  query,
+  serverTimestamp,
+  setDoc,
+  Timestamp,
+  updateDoc,
+  where,
+} from 'firebase/firestore';
 
 let testEnv: RulesTestEnvironment;
 
@@ -86,6 +98,14 @@ describe('Movements are append-only (R4)', () => {
     ['a note that is too long', { note: 'a'.repeat(501) }],
   ])('rejects %s', async (_label, overrides) => {
     await assertFails(setDoc(doc(asUser('ana'), 'movements/m1'), movement(overrides)));
+  });
+
+  test('Mi historial can list my own movements, but not everyone’s', async () => {
+    const db = asUser('ana');
+    await assertSucceeds(setDoc(doc(db, 'movements/m1'), movement()));
+    await assertSucceeds(getDocs(query(collection(db, 'movements'), where('userId', '==', 'ana'))));
+    await assertFails(getDocs(query(collection(db, 'movements'), where('userId', '==', 'luis'))));
+    await assertFails(getDocs(collection(db, 'movements')));
   });
 
   test('a note with quotes and SQL is stored as plain text', async () => {
