@@ -19,6 +19,7 @@ import type { Role } from "@/types";
 interface Session {
   uid: string;
   email: string;
+  name: string;
   role: Role;
 }
 
@@ -39,7 +40,7 @@ async function loadSession(user: User): Promise<Session | null> {
   try {
     const profile = (await getDoc(doc(db, "users", user.uid))).data();
     if (profile?.active !== true || !ROLES.includes(profile.role)) return null;
-    return { uid: user.uid, email: user.email ?? "", role: profile.role };
+    return { uid: user.uid, email: user.email ?? "", name: profile.name ?? "", role: profile.role };
   } catch {
     // The rules deny the read for accounts without an active profile.
     return null;

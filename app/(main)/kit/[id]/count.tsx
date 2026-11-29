@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Button } from '@/components/Button';
+import { Notice } from '@/components/Notice';
 import { QuantityStepper } from '@/components/QuantityStepper';
 import { Screen } from '@/components/Screen';
 import { TextField } from '@/components/TextField';
@@ -10,14 +11,18 @@ import { useKit } from '@/hooks/useKit';
 
 /** M4 Conteo físico. The draft lives in local state only; nothing is written until M4b confirms. */
 export default function CountScreen() {
-  const { id, items } = useKit();
-  const [counts, setCounts] = useState<Record<string, number>>(() =>
-    Object.fromEntries(items.map((i) => [i.id, i.current])),
-  );
+  const { id, items, loading } = useKit();
+  // Only the quantities the user changed; the rest start at the current value.
+  const [counts, setCounts] = useState<Record<string, number>>({});
   const [note, setNote] = useState('');
 
-  const finish = () =>
-    router.push({ pathname: '/kit/[id]/count-summary', params: { id, counts: JSON.stringify(counts), note } });
+  if (loading) return <Notice>Cargando insumos...</Notice>;
+
+  const valueOf = (itemId: string, current: number) => counts[itemId] ?? current;
+  const finish = () => {
+    const all = Object.fromEntries(items.map((i) => [i.id, valueOf(i.id, i.current)]));
+    router.push({ pathname: '/kit/[id]/count-summary', params: { id, counts: JSON.stringify(all), note } });
+  };
 
   return (
     <Screen>
@@ -28,7 +33,7 @@ export default function CountScreen() {
             <Text style={styles.name}>{item.name}</Text>
             <Text style={styles.expected}>Esperado: {item.expected}</Text>
           </View>
-          <QuantityStepper value={counts[item.id]} onChange={(v) => setCounts((c) => ({ ...c, [item.id]: v }))} />
+          <QuantityStepper value={valueOf(item.id, item.current)} onChange={(v) => setCounts((c) => ({ ...c, [item.id]: v }))} />
         </View>
       ))}
       <Button

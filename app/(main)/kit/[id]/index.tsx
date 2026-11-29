@@ -13,9 +13,10 @@ import { useKit } from '@/hooks/useKit';
 
 /** M3 Detalle del botiquín. */
 export default function KitDetailScreen() {
-  const { id, kit, items } = useKit();
+  const { id, kit, items, loading } = useKit();
   const { session } = useSession();
 
+  if (loading) return <Notice>Cargando botiquín...</Notice>;
   if (!kit) return <Notice tone="error">Botiquín no encontrado.</Notice>;
 
   const low = items.filter((i) => i.current < i.min).length;

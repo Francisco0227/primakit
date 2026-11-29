@@ -33,6 +33,11 @@ function asUser(uid: string) {
   return testEnv.authenticatedContext(uid).firestore();
 }
 
+function check(overrides: Record<string, unknown> = {}) {
+  const counts = [{ itemId: 'gasa', itemName: 'Gasa', foundQty: 20, expiredOrDamaged: false }];
+  return { userId: 'ana', userName: 'Ana', kitId: 'B01', counts, createdAt: serverTimestamp(), ...overrides };
+}
+
 function movement(overrides: Record<string, unknown> = {}) {
   return { userId: 'ana', kitId: 'B01', itemName: 'Gasa', type: 'uso', quantity: 2, createdAt: serverTimestamp(), ...overrides };
 }
@@ -98,9 +103,24 @@ describe('Reports and checks', () => {
 
   test('a user can create an inventory check but not delete it', async () => {
     const db = asUser('ana');
-    const check = { userId: 'ana', kitId: 'B01', counts: [{ itemName: 'Gasa', foundQty: 20 }], createdAt: serverTimestamp() };
-    await assertSucceeds(setDoc(doc(db, 'inventoryChecks/c1'), check));
+    await assertSucceeds(setDoc(doc(db, 'inventoryChecks/c1'), check()));
     await assertFails(deleteDoc(doc(db, 'inventoryChecks/c1')));
+  });
+
+  test('a check cannot be signed with someone else’s name', async () => {
+    await assertFails(setDoc(doc(asUser('ana'), 'inventoryChecks/c1'), check({ userName: 'Luis' })));
+  });
+
+  test('every active user can read a check, so the whole team sees the kit status', async () => {
+    await assertSucceeds(setDoc(doc(asUser('ana'), 'inventoryChecks/c1'), check()));
+    await assertSucceeds(getDoc(doc(asUser('luis'), 'inventoryChecks/c1')));
+    await assertFails(getDoc(doc(asUser('intruso'), 'inventoryChecks/c1')));
+  });
+
+  test('a restock may carry an expiry date, but not a long text in it', async () => {
+    const db = asUser('ana');
+    await assertSucceeds(setDoc(doc(db, 'movements/r1'), movement({ type: 'reposicion', expiry: '08/2027' })));
+    await assertFails(setDoc(doc(db, 'movements/r2'), movement({ type: 'reposicion', expiry: 'x'.repeat(50) })));
   });
 });
 

@@ -4,9 +4,10 @@ import { router } from 'expo-router';
 import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
 import { KitCard } from '@/components/KitCard';
+import { Notice } from '@/components/Notice';
 import { SyncPill } from '@/components/SyncPill';
 import { colors, spacing } from '@/constants/theme';
-import { kits } from '@/data/kits';
+import { useKits } from '@/hooks/useKits';
 import type { KitStatus } from '@/types';
 
 const filters: { label: string; value: KitStatus | 'todos' }[] = [
@@ -18,6 +19,7 @@ const filters: { label: string; value: KitStatus | 'todos' }[] = [
 
 /** M2 Botiquines (inicio): traffic-light status of every kit. */
 export default function KitsScreen() {
+  const { kits, loading, failed } = useKits();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<KitStatus | 'todos'>('todos');
 
@@ -36,6 +38,8 @@ export default function KitsScreen() {
           <Chip key={f.value} label={f.label} selected={filter === f.value} onPress={() => setFilter(f.value)} />
         ))}
       </View>
+      {loading ? <Notice>Cargando botiquines...</Notice> : null}
+      {failed ? <Notice tone="error">No se pudieron cargar los botiquines. Revisa tu conexión.</Notice> : null}
       {visible.map((kit) => (
         <KitCard key={kit.id} kit={kit} onPress={() => router.push(`/kit/${kit.id}`)} />
       ))}

@@ -38,7 +38,7 @@ service cloud.firestore {
     }
 
     function validMovement(data) {
-      return data.keys().hasOnly(['userId', 'kitId', 'itemName', 'type', 'quantity', 'createdAt', 'note', 'frap'])
+      return data.keys().hasOnly(['userId', 'kitId', 'itemName', 'type', 'quantity', 'createdAt', 'note', 'frap', 'expiry'])
         && data.keys().hasAll(['userId', 'kitId', 'itemName', 'type', 'quantity', 'createdAt'])
         && data.type in ['uso', 'reposicion']
         && data.kitId is string && data.kitId.size() > 0
@@ -46,6 +46,7 @@ service cloud.firestore {
         && data.quantity is int && data.quantity >= 1 && data.quantity <= 100
         && data.createdAt == request.time
         && (!('frap' in data) || (data.frap is string && data.frap.size() <= 30))
+        && (!('expiry' in data) || (data.expiry is string && data.expiry.size() <= 7))
         && validNote(data);
     }
 
@@ -96,12 +97,16 @@ service cloud.firestore {
         && (request.resource.data.type == 'uso' || hasRole(['paramedico', 'administrador']));
     }
 
+    // Every active user reads the counts: the latest one is the kit's traffic-light status for the whole team.
+    // The name shown as "revisado por" must be the author's real profile name, so nobody can sign as someone else.
     match /inventoryChecks/{checkId} {
-      allow read: if activeUser() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow read: if activeUser();
       allow create: if isOwnNewRecord()
-        && request.resource.data.keys().hasOnly(['userId', 'kitId', 'counts', 'createdAt', 'note'])
+        && request.resource.data.keys().hasOnly(['userId', 'userName', 'kitId', 'counts', 'createdAt', 'note'])
+        && request.resource.data.userName == profile().name
         && request.resource.data.kitId is string
         && request.resource.data.counts is list
+        && request.resource.data.counts.size() <= 100
         && request.resource.data.createdAt == request.time
         && validNote(request.resource.data);
     }
@@ -111,6 +116,7 @@ service cloud.firestore {
       allow create: if isOwnNewRecord()
         && request.resource.data.keys().hasOnly(['userId', 'kitId', 'type', 'description', 'createdAt'])
         && request.resource.data.kitId is string
+        && request.resource.data.type is string && request.resource.data.type.size() <= 50
         && request.resource.data.description is string
         && request.resource.data.description.size() <= 500
         && request.resource.data.createdAt == request.time;

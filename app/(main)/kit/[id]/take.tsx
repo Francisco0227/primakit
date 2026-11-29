@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { Alert, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
@@ -8,22 +8,29 @@ import { QuantityStepper } from '@/components/QuantityStepper';
 import { Screen } from '@/components/Screen';
 import { TextField } from '@/components/TextField';
 import { colors, spacing } from '@/constants/theme';
+import { useSession } from '@/context/SessionContext';
 import { useKit } from '@/hooks/useKit';
+import { kitRepository } from '@/repositories';
 import { validateUse } from '@/utils/validateUse';
 
 const reasons = ['Accidente', 'Reemplazo dañado', 'Caducado', 'Otro'];
 
-/** M5 Tomar insumos. Invalid input goes to M5e; valid input goes to M11. */
+/** M5 Tomar insumos. Invalid input goes to M5e; valid input is saved and goes to M11. */
 export default function TakeScreen() {
-  const { id, items } = useKit();
-  const [itemId, setItemId] = useState(items[0].id);
+  const { id, items, loading } = useKit();
+  const { session } = useSession();
+  const [itemId, setItemId] = useState<string>();
   const [quantity, setQuantity] = useState(1);
   const [reason, setReason] = useState(reasons[0]);
   const [frap, setFrap] = useState('');
+  // Blocks a second tap while saving, so one use is not registered twice.
+  const saving = useRef(false);
 
   const item = items.find((i) => i.id === itemId) ?? items[0];
-  
-  const save = () => {
+  if (loading) return <Notice>Cargando insumos...</Notice>;
+  if (!item || !session) return <Notice tone="error">Botiquín no encontrado.</Notice>;
+
+  const save = async () => {
     const errors = validateUse({ quantity, available: item.current, reason, frap });
     if (errors.length > 0) {
       router.push({
@@ -32,16 +39,27 @@ export default function TakeScreen() {
       });
       return;
     }
-    router.replace({ pathname: '/saved', params: { kitId: id } });
+    if (saving.current) return;
+    saving.current = true;
+    try {
+      await kitRepository.saveMovement(
+        { kitId: id, itemName: item.name, type: 'uso', quantity, frap: frap.trim(), note: reason },
+        session,
+      );
+      router.replace({ pathname: '/saved', params: { kitId: id } });
+    } catch {
+      Alert.alert('No se pudo guardar', 'Intenta de nuevo.');
+    } finally {
+      saving.current = false;
+    }
   };
-
 
   return (
     <Screen>
       <Text style={styles.label}>Insumo</Text>
       <View style={styles.chips}>
         {items.map((i) => (
-          <Chip key={i.id} label={i.name} selected={i.id === itemId} onPress={() => setItemId(i.id)} />
+          <Chip key={i.id} label={i.name} selected={i.id === item.id} onPress={() => setItemId(i.id)} />
         ))}
       </View>
       <Text style={styles.label}>Cantidad (disponible: {item.current})</Text>
